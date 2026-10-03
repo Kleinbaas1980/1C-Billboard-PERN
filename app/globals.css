@@ -25,3 +25,5 @@ body:has(.report){background:#fff}.report{background:#fff}.report-cover{backgrou
 .report .report-cover .cover-title h1{font-size:clamp(28px,3.4vw,43px);max-width:100%;line-height:1.15}
 @media(max-width:600px){.report .report-cover .cover-angle-orange{clip-path:polygon(0 0,9% 0,42% 38%,9% 100%,0 100%,32% 38%)}.report .report-cover .cover-angle-grey{clip-path:polygon(0 0,32% 38%,0 100%,0 83%,24% 38%,0 14%)}.report .report-cover .cover-billboard{width:24%}.report .report-cover .cover-title,.report .report-cover .cover-details,.report .report-cover .cover-footer{width:52%;max-width:52%}.report .report-cover .cover-title h1{font-size:27px}.report .report-cover .cover-title>p{font-size:15px}.report .report-cover .cover-brand span{max-width:52%;text-align:right;line-height:1.6}}
 @media print{.report .report-cover .cover-title,.report .report-cover .cover-details,.report .report-cover .cover-footer{width:38%;max-width:38%}.report .report-cover .cover-title h1{font-size:30px}}
+/* White backing keeps the logo legible on the dark welcome photograph. */
+.launch-page .launch-brand{background:#fff;padding:10px 12px;border-radius:8px;box-shadow:0 2px 12px #0002}
