@@ -1,0 +1,3 @@
+import {db,bucket} from "../../../../lib/storage";
+export async function GET(req:Request,{params}:any){try{const {id}=await params;const obj=await bucket().get(id);if(!obj)return new Response("Not found",{status:404});return new Response(obj.body,{headers:{"Content-Type":obj.httpMetadata?.contentType||"image/jpeg","X-Content-Type-Options":"nosniff"}});}catch{return new Response("Photo unavailable",{status:503});}}
+export async function DELETE(req:Request,{params}:any){try{const {id}=await params;await bucket().delete(id);await db().prepare("DELETE FROM photos WHERE id=?").bind(id).run();return Response.json({ok:true});}catch{return Response.json({error:"Unable to remove photo"},{status:503});}}
