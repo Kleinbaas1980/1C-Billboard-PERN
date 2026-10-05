@@ -36,6 +36,13 @@
       "when": 1791203560326,
       "tag": "0004_demo_assets",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1791204502165,
+      "tag": "0005_demo_photos",
+      "breakpoints": true
     }
   ]
 }
