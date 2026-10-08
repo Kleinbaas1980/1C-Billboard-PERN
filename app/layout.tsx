@@ -2,14 +2,13 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "1Crew | Billboard Assets",
-  description: "Billboard asset records, barcode labels and maintenance.",
+  title: "1C | Billboard Assets",
+  description: "Billboard asset records, QR labels and maintenance.",
   other: {
-    "codex-preview": "development",
   },
   icons: {
-    icon: "/favicon.svg",
-    shortcut: "/favicon.svg",
+    icon: "/1c-logo.png",
+    shortcut: "/1c-logo.png",
   },
 };
 
@@ -20,7 +19,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="antialiased">{children}</body>
+      <body className="antialiased">{children}<small className="brand-credit">Empowered by 1 Crew 1 Project</small></body>
     </html>
   );
 }
