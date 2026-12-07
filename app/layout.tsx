@@ -19,7 +19,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="antialiased">{children}<small className="brand-credit">Empowered by 1 Crew 1 Project</small></body>
+      <body className="antialiased">{children}<small className="brand-credit">Empowered by 1 Crew Group</small></body>
     </html>
   );
 }
