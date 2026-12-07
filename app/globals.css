@@ -124,3 +124,5 @@ img[src="/1c-logo.png"]{width:84px!important;height:auto!important;object-fit:co
 .asset-dark-theme .structured-topbar .header-help{color:#c9d9ea}
 .asset-dark-theme .structured-topbar .topbar-actions button,.asset-dark-theme .structured-topbar .topbar-actions .button{background:#153349;border-color:#49647c;color:#fff}
 .asset-dark-theme .structured-topbar .topbar-actions button:hover,.asset-dark-theme .structured-topbar .topbar-actions .button:hover{background:#21465e;border-color:#d68d59}
+
+.billboard-login img[src="/1c-logo-dark.png"],.asset-dark-theme img[src="/1c-logo-dark.png"]{mix-blend-mode:screen;background:transparent;border:0;box-shadow:none}
