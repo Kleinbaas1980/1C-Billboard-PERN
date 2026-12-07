@@ -116,3 +116,11 @@ img[src="/1c-logo.png"]{width:84px!important;height:auto!important;object-fit:co
 .billboard-login-copy>p{max-width:620px}
 .billboard-login-header,.billboard-login-footer{padding-left:clamp(24px,3vw,56px);padding-right:clamp(24px,3vw,56px)}
 @media(max-width:850px){.billboard-login-copy{width:100%;max-width:620px}.billboard-login h1{font-size:clamp(38px,7vw,62px);letter-spacing:-1.4px}.billboard-login-main{margin-left:0;width:100%;padding-left:24px;padding-right:24px}}
+
+.asset-dark-theme .topbar.structured-topbar{background:#071b2b!important;border-bottom:1px solid #ffffff26!important;color:#f4f8ff}
+.asset-dark-theme .structured-topbar .workspace-breadcrumb a{color:#ffb47f}
+.asset-dark-theme .structured-topbar .workspace-breadcrumb>span{color:#a9bfd5}
+.asset-dark-theme .structured-topbar .workspace-breadcrumb strong{color:#f4f8ff}
+.asset-dark-theme .structured-topbar .header-help{color:#c9d9ea}
+.asset-dark-theme .structured-topbar .topbar-actions button,.asset-dark-theme .structured-topbar .topbar-actions .button{background:#153349;border-color:#49647c;color:#fff}
+.asset-dark-theme .structured-topbar .topbar-actions button:hover,.asset-dark-theme .structured-topbar .topbar-actions .button:hover{background:#21465e;border-color:#d68d59}
