@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "1C | Billboard Assets",
-  description: "Billboard asset records, QR labels and maintenance.",
+  title: "1C | Asset Management",
+  description: "Asset records, vehicle logs, QR site visits, contracts and maintenance.",
   other: {
   },
   icons: {
