@@ -100,3 +100,9 @@ img[src="/1c-logo.png"]{width:84px!important;height:auto!important;object-fit:co
 .asset-dark-theme .structured-sidebar footer{border-color:#ffffff26;color:#d7e4f4}
 .asset-dark-theme .structured-sidebar footer a{color:#ffad72!important}
 @media print{.asset-dark-theme .asset-record-heading .asset-record-number{color:#111;text-shadow:none}}
+
+.asset-dark-theme .demo-controls{background:linear-gradient(110deg,#10283b,#0a1c2d);border:1px solid #ffffff26;border-left:3px solid #c77c43;color:#dbe7f5;box-shadow:0 5px 18px #00000012}
+.asset-dark-theme .demo-controls>span:first-child{color:#c6d7e9;font-size:14px}
+.asset-dark-theme .demo-controls .button,.asset-dark-theme .demo-controls button{background:#163349;border-color:#426078;color:#f1f6fc}
+.asset-dark-theme .demo-controls .button:hover,.asset-dark-theme .demo-controls button:hover{background:#20435c;border-color:#bc845d}
+.asset-dark-theme .demo-controls [role="status"]{color:#dbe7f5}
