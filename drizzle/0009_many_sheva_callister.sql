@@ -1,0 +1,1 @@
+ALTER TABLE `members` ADD `assigned_owners` text DEFAULT '[]' NOT NULL;
