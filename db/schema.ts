@@ -1,10 +1,14 @@
 import {sql} from "drizzle-orm";
-import {sqliteTable,text,uniqueIndex} from "drizzle-orm/sqlite-core";
+import {sqliteTable,text,uniqueIndex,index} from "drizzle-orm/sqlite-core";
 export const assets=sqliteTable("assets",{id:text("id").primaryKey(),data:text("data").notNull(),updated:text("updated").notNull(),deletedAt:text("deleted_at")});
-export const photos=sqliteTable("photos",{id:text("id").primaryKey(),assetId:text("asset_id").notNull(),name:text("name").notNull(),type:text("type").notNull()});
+export const photos=sqliteTable("photos",{id:text("id").primaryKey(),assetId:text("asset_id").notNull(),name:text("name").notNull(),type:text("type").notNull(),uploadedAt:text("uploaded_at"),uploadedBy:text("uploaded_by"),comment:text("comment"),visitId:text("visit_id"),stampedKey:text("stamped_key")});
 export const members=sqliteTable('members',{email:text('email').primaryKey(),name:text('name').notNull(),role:text('role').notNull(),userId:text('user_id')});
 
 export const deletionRequests=sqliteTable("deletion_requests",{id:text("id").primaryKey(),assetId:text("asset_id").notNull(),requestedBy:text("requested_by").notNull(),requesterName:text("requester_name").notNull(),reason:text("reason").notNull(),status:text("status").notNull().default("pending"),createdAt:text("created_at").notNull(),reviewedBy:text("reviewed_by"),reviewedAt:text("reviewed_at")},t=>[uniqueIndex("one_pending_deletion_per_asset").on(t.assetId).where(sql`${t.status} = 'pending'`)]);
 export const uploadPasswords=sqliteTable('upload_passwords',{email:text('email').primaryKey(),salt:text('salt').notNull(),hash:text('hash').notNull(),version:text('version').notNull()});
 export const uploadUnlocks=sqliteTable('upload_unlocks',{token:text('token').primaryKey(),email:text('email').notNull(),assetId:text('asset_id').notNull(),version:text('version').notNull(),expires:text('expires').notNull()});
 export const uploadAttempts=sqliteTable('upload_attempts',{email:text('email').primaryKey(),window:text('window').notNull(),count:text('count').notNull()});
+
+export const assetVisits=sqliteTable('asset_visits',{id:text('id').primaryKey(),assetId:text('asset_id').notNull().references(()=>assets.id),assessorId:text('assessor_id').notNull(),assessorEmail:text('assessor_email').notNull(),assessorName:text('assessor_name').notNull(),scannedAt:text('scanned_at').notNull()},t=>[index('asset_visits_asset_time').on(t.assetId,t.scannedAt)]);
+export const ownerDetails=sqliteTable('owner_details',{owner:text('owner').primaryKey(),projectManager:text('project_manager').notNull(),managerEmail:text('manager_email').notNull().default(''),managerPhone:text('manager_phone').notNull().default(''),updatedAt:text('updated_at').notNull()});
+export const assetContracts=sqliteTable('asset_contracts',{id:text('id').primaryKey(),assetId:text('asset_id').notNull().references(()=>assets.id),name:text('name').notNull(),contentType:text('content_type').notNull(),storageKey:text('storage_key').notNull(),signedDate:text('signed_date').notNull(),expiryDate:text('expiry_date').notNull(),uploadedAt:text('uploaded_at').notNull(),uploadedBy:text('uploaded_by').notNull()},t=>[index('asset_contracts_asset_expiry').on(t.assetId,t.expiryDate)]);

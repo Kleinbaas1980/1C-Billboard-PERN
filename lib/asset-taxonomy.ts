@@ -1,5 +1,5 @@
 export const assetOwners = ['Outdoor Network', 'Golf Adds', 'Airports'];
-export const assetTypes = ['Billboards', 'TVs', 'Ball Washers', 'Clocks'];
+export const assetTypes = ['Billboards', 'TVs', 'Ball Washers', 'Clocks', 'Vehicles'];
 export function assetTypeOf(asset: {assetType?:string}) { return asset.assetType || 'Billboards'; }
 export function normalizeAsset<T extends {assetType?:string}>(asset:T) {return {...asset, assetType:assetTypeOf(asset)};}
 export function filterPortfolio<T extends {company:string;assetType?:string}>(assets:T[],owner='',type='') {return assets.filter(a=>(!owner||a.company===owner)&&(!type||assetTypeOf(a)===type));}
