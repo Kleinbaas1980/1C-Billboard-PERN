@@ -172,3 +172,13 @@ img[src="/1c-logo.png"]{width:84px!important;height:auto!important;object-fit:co
 .asset-dark-theme .asset-condition .rating-error{color:#ffc4b5}
 .upload-gate :is(button,a,input,textarea,select):focus-visible{outline:3px solid #ffad72;outline-offset:3px}
 }
+
+/* Contract ownership panels use the same readable navy capture surface. */
+@media screen{
+.asset-dark-theme .contract-manager{background:#102b40;border-color:#526d84;color:#f3f7fc}
+.asset-dark-theme .contract-manager :is(h2,h3,strong){color:#fff}
+.asset-dark-theme .contract-manager p{color:#c7d8e9;font-size:16px;line-height:1.65}
+.asset-dark-theme .asset-type-totals button{background:#102b40;border-color:#526d84;border-left-color:#ff9b54;color:#f3f7fc}
+.asset-dark-theme .asset-type-totals button.selected,.asset-dark-theme .asset-type-totals button:hover{background:#21415a;border-color:#ffad72}
+.asset-dark-theme .asset-type-totals button :is(span,strong,b){color:#f3f7fc}
+}
