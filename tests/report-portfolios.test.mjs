@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import ts from 'typescript';
+const source=await readFile(new URL('../lib/report-portfolios.ts',import.meta.url),'utf8');
+const js=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText;
+const {reportAssets,reportPortfolios}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
+const assets=[{id:'G1',company:'Golf Adds',assetType:'Ball Washers'},{id:'O1',company:'Outdoor Network',assetType:'Billboards'},{id:'A1',company:'Airports',assetType:'TVs'},{id:'V1',company:'Outdoor Network',assetType:'Vehicles'},{id:'V2',company:'Airports',assetType:'Vehicles'}];
+test('all-assets reports group each asset once and separate the shared fleet',()=>{const groups=reportPortfolios(reportAssets(assets));assert.deepEqual(groups.map(g=>g.label),['Outdoor Network','Golf Adds','Airports','Shared vehicles']);assert.equal(groups.flatMap(g=>g.assets).length,assets.length);assert.equal(new Set(groups.flatMap(g=>g.assets.map(a=>a.id))).size,assets.length);assert.equal(groups.at(-1).shared,true);assert.equal(groups.at(-1).assets.length,2);});
+test('individual portfolio reports include only its assets and the shared fleet',()=>{const scoped=reportAssets(assets,'Golf Adds');assert.deepEqual(scoped.map(a=>a.id),['G1','V1','V2']);assert.deepEqual(reportPortfolios(scoped).map(g=>g.label),['Golf Adds','Shared vehicles']);assert.deepEqual(reportAssets(assets,'Airports','TVs').map(a=>a.id),['A1']);assert.deepEqual(reportPortfolios([]),[]);});
