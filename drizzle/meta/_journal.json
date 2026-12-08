@@ -78,6 +78,13 @@
       "when": 1796626227448,
       "tag": "0010_chemical_galactus",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1796707247045,
+      "tag": "0011_skinny_infant_terrible",
+      "breakpoints": true
     }
   ]
 }
