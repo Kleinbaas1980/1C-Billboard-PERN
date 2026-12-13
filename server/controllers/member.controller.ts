@@ -10,7 +10,7 @@ export async function list(_req: Request, res: Response) {
   res.json(
     (
       await pool.query(
-        "SELECT id,email,name,role,is_owner AS owner FROM users WHERE active ORDER BY name",
+        'SELECT id,email,name,role,is_owner AS owner,assigned_owners AS "assignedOwners" FROM users WHERE active ORDER BY name',
       )
     ).rows,
   );
@@ -23,6 +23,7 @@ export async function save(req: Request, res: Response) {
       name: z.string().trim().min(1).max(200),
       role: z.enum(["admin", "assessor"]),
       password: passwordSchema.optional(),
+      assignedOwners: z.array(z.string().min(1).max(200)).max(100).default([]),
     })
     .parse(req.body);
   const hash = a.password ? await hashPassword(a.password) : null;
@@ -36,8 +37,8 @@ export async function save(req: Request, res: Response) {
       throw new HttpError(400, "An initial password is required.");
     if (existing) {
       await c.query(
-        "UPDATE users SET name=$2,role=$3,password_hash=COALESCE($4,password_hash),active=true,updated_at=now() WHERE id=$1",
-        [existing.id, a.name, a.role, hash],
+        "UPDATE users SET name=$2,role=$3,password_hash=COALESCE($4,password_hash),active=true,assigned_owners=$5,updated_at=now() WHERE id=$1",
+        [existing.id, a.name, a.role, hash, JSON.stringify(a.assignedOwners)],
       );
       if (hash)
         await c.query("UPDATE sessions SET revoked_at=now() WHERE user_id=$1", [
@@ -45,8 +46,15 @@ export async function save(req: Request, res: Response) {
         ]);
     } else
       await c.query(
-        "INSERT INTO users(id,email,name,role,password_hash) VALUES($1,$2,$3,$4,$5)",
-        [randomUUID(), a.email, a.name, a.role, hash],
+        "INSERT INTO users(id,email,name,role,password_hash,assigned_owners) VALUES($1,$2,$3,$4,$5,$6)",
+        [
+          randomUUID(),
+          a.email,
+          a.name,
+          a.role,
+          hash,
+          JSON.stringify(a.assignedOwners),
+        ],
       );
     await c.query(
       "INSERT INTO audit_logs(actor_id,action,entity_id) VALUES($1,$2,$3)",

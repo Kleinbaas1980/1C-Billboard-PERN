@@ -2,14 +2,15 @@
 import { useEffect, useState } from "react";
 import { api } from "@/services/http";
 import { useAuth } from "@/contexts/auth-context";
-import PhotoUploadGate from "../photo-upload-gate";
+import AssessorVisit from "../assessor-visit";
 export default function QRPage() {
   const { user } = useAuth();
   const [row, setRow] = useState<{
       id: string;
       company: string;
       advertiser: string;
-      next_maintenance: string;
+      next_maintenance: string | null;
+      assetType?: string;
       hasMainImage: boolean;
     } | null>(null),
     [loading, setLoading] = useState(true);
@@ -24,7 +25,7 @@ export default function QRPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  const StringDate = row?.next_maintenance.split("T")[0];
+  const StringDate = row?.next_maintenance?.split("T")[0];
 
   return (
     <main className="qr-public-page">
@@ -59,17 +60,19 @@ export default function QRPage() {
                 <dt>Owner of asset</dt>
                 <dd>{row.company || "Not recorded"}</dd>
               </div>
-              <div>
-                <dt>Advertiser</dt>
-                <dd>{row.advertiser || "Not recorded"}</dd>
-              </div>
+              {row.assetType !== "Vehicles" && (
+                <div>
+                  <dt>Advertiser</dt>
+                  <dd>{row.advertiser || "Not recorded"}</dd>
+                </div>
+              )}
               <div>
                 <dt>Next Maintenance Date</dt>
                 <dd>{StringDate || "Not recorded"}</dd>
               </div>
             </dl>
             {user ? (
-              <PhotoUploadGate asset={row.id} />
+              <AssessorVisit key={row.id} asset={row.id} />
             ) : (
               <section className="upload-gate">
                 <h2>Assessor photo uploads</h2>

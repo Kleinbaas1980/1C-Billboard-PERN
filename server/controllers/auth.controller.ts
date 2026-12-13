@@ -91,7 +91,7 @@ export async function refresh(req: Request, res: Response) {
   const nextToken = randomToken();
   const result = await transaction(async (c) => {
     const { rows } = await c.query(
-      `SELECT s.id AS session_id,u.id,u.email,u.name,u.role,u.is_owner FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.refresh_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>now() AND u.active FOR UPDATE OF s`,
+      `SELECT s.id AS session_id,u.id,u.email,u.name,u.role,u.is_owner,u.assigned_owners FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.refresh_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>now() AND u.active FOR UPDATE OF s`,
       [tokenHash(token)],
     );
     const u = rows[0];

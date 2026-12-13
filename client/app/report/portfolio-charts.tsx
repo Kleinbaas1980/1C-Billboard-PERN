@@ -1,24 +1,25 @@
 import { conditions, priorities, maintenanceTypes } from "../../lib/ratings";
+import { assetTypes } from "../../lib/asset-taxonomy";
 const conditionColors = [
-  "#94a3b8",
-  "#166534",
-  "#22a152",
-  "#eab308",
-  "#f97316",
-  "#dc2626",
+  "#8897aa",
+  "#087443",
+  "#35b76e",
+  "#edbb28",
+  "#f17b28",
+  "#d83245",
 ];
-const priorityColors = ["#94a3b8", "#dc2626", "#f97316", "#eab308", "#2563eb"];
+const priorityColors = ["#8897aa", "#d83245", "#f17b28", "#edbb28", "#3478db"];
 const typeColors = [
-  "#94a3b8",
-  "#ff6b00",
-  "#2563eb",
-  "#16a34a",
-  "#dc2626",
-  "#7c3aed",
-  "#0891b2",
-  "#eab308",
-  "#db2777",
-  "#4d4d4d",
+  "#8897aa",
+  "#f57920",
+  "#3478db",
+  "#169d79",
+  "#d83245",
+  "#8556cf",
+  "#129eaf",
+  "#dca721",
+  "#cf4f93",
+  "#45546b",
 ];
 function shade(color: string) {
   return (
@@ -27,7 +28,7 @@ function shade(color: string) {
       .slice(1)
       .match(/../g)!
       .map((v) =>
-        Math.round(parseInt(v, 16) * 0.62)
+        Math.round(parseInt(v, 16) * 0.55)
           .toString(16)
           .padStart(2, "0"),
       )
@@ -36,6 +37,7 @@ function shade(color: string) {
 }
 function Pie({
   title,
+  subtitle,
   labels,
   colors,
   assets,
@@ -43,6 +45,7 @@ function Pie({
   fallback,
 }: {
   title: string;
+  subtitle: string;
   labels: string[];
   colors: string[];
   assets: any[];
@@ -58,97 +61,170 @@ function Pie({
     .map((n, i) => {
       const start = angle;
       angle += total ? (n / total) * Math.PI * 2 : 0;
-      const x1 = 120 + 104 * Math.cos(start),
-        y1 = 120 + 104 * Math.sin(start),
-        x2 = 120 + 104 * Math.cos(angle),
-        y2 = 120 + 104 * Math.sin(angle);
       return {
         n,
         i,
-        path: `M120 120 L${x1} ${y1} A104 104 0 ${n / total > 0.5 ? 1 : 0} 1 ${x2} ${y2} Z`,
+        mid: (start + angle) / 2,
+        path: `M160 150 L${160 + 125 * Math.cos(start)} ${150 + 125 * Math.sin(start)} A125 125 0 ${n / total > 0.5 ? 1 : 0} 1 ${160 + 125 * Math.cos(angle)} ${150 + 125 * Math.sin(angle)} Z`,
       };
     })
     .filter((s) => s.n);
+  const leader = slices.reduce((best, s) => (s.n > best.n ? s : best), {
+    n: 0,
+    i: 0,
+  });
   return (
-    <section className="portfolio-chart">
-      <h3>{title}</h3>
-      {total ? (
-        <svg
-          viewBox="0 0 240 220"
-          role="img"
-          aria-label={title + " for " + total + " assets"}
-        >
-          <ellipse
-            cx="120"
-            cy="184"
-            rx="104"
-            ry="20"
-            fill="#000"
-            opacity=".08"
-          />
-          {Array.from({ length: 20 }, (_, j) => 20 - j).map((depth) => (
-            <g
-              key={depth}
-              transform={`translate(0 ${25 + depth}) scale(1 .7)`}
-              aria-hidden="true"
+    <section className="portfolio-chart professional-chart">
+      <header className="chart-heading">
+        <div>
+          <h3>{title}</h3>
+          <p>{subtitle}</p>
+        </div>
+        <span className="chart-total">
+          <b>{total}</b>
+          <small>ASSETS</small>
+        </span>
+      </header>
+      <div className="chart-body">
+        {total ? (
+          <div className="chart-visual">
+            <svg
+              viewBox="0 0 320 270"
+              role="img"
+              aria-label={
+                title +
+                " for " +
+                total +
+                " assets. " +
+                slices.map((s) => labels[s.i] + ": " + s.n).join(", ")
+              }
             >
-              {slices.map((s) =>
-                s.n === total ? (
-                  <circle
+              <defs>
+                {slices.map((s) => (
+                  <linearGradient
                     key={s.i}
-                    cx="120"
-                    cy="120"
-                    r="104"
-                    fill={shade(colors[s.i])}
+                    id={`${field}-${s.i}`}
+                    x1="0"
+                    y1="0"
+                    x2="0.7"
+                    y2="1"
+                  >
+                    <stop offset="0%" stopColor={colors[s.i]} />
+                    <stop offset="100%" stopColor={shade(colors[s.i])} />
+                  </linearGradient>
+                ))}
+              </defs>
+              <ellipse
+                cx="160"
+                cy="233"
+                rx="122"
+                ry="17"
+                fill="#15243b"
+                opacity=".1"
+              />
+              {Array.from({ length: 18 }, (_, j) => 18 - j).map((depth) => (
+                <g
+                  key={depth}
+                  transform={`translate(0 ${38 + depth}) scale(1 .72)`}
+                  aria-hidden="true"
+                >
+                  {slices.map((s) =>
+                    s.n === total ? (
+                      <circle
+                        key={s.i}
+                        cx="160"
+                        cy="150"
+                        r="125"
+                        fill={shade(colors[s.i])}
+                      />
+                    ) : (
+                      <path key={s.i} d={s.path} fill={shade(colors[s.i])} />
+                    ),
+                  )}
+                </g>
+              ))}
+              <g transform="translate(0 38) scale(1 .72)">
+                {slices.map((s) =>
+                  s.n === total ? (
+                    <circle
+                      key={s.i}
+                      cx="160"
+                      cy="150"
+                      r="125"
+                      fill={`url(#${field}-${s.i})`}
+                      stroke="white"
+                      strokeWidth="2"
+                    >
+                      <title>{labels[s.i] + ": " + s.n}</title>
+                    </circle>
+                  ) : (
+                    <path
+                      key={s.i}
+                      d={s.path}
+                      fill={`url(#${field}-${s.i})`}
+                      stroke="white"
+                      strokeWidth="2"
+                      strokeLinejoin="round"
+                    >
+                      <title>{`${labels[s.i]}: ${s.n} (${Math.round((s.n / total) * 100)}%)`}</title>
+                    </path>
+                  ),
+                )}
+              </g>
+              {slices
+                .filter((s) => s.n / total >= 0.08)
+                .map((s) => (
+                  <text
+                    key={s.i}
+                    x={160 + 82 * Math.cos(s.mid)}
+                    y={43 + (150 + 82 * Math.sin(s.mid)) * 0.72}
+                    textAnchor="middle"
+                    fill="white"
+                    fontSize="16"
+                    fontWeight="750"
+                    style={{
+                      paintOrder: "stroke",
+                      stroke: "#15243b55",
+                      strokeWidth: 3,
+                    }}
+                  >
+                    {Math.round((s.n / total) * 100)}%
+                  </text>
+                ))}
+            </svg>
+            <p className="chart-insight">
+              <strong>{labels[leader.i]}</strong>
+              <span>
+                Largest share · {Math.round((leader.n / total) * 100)}%
+              </span>
+            </p>
+          </div>
+        ) : (
+          <p className="chart-empty">No assets to chart</p>
+        )}
+        <ul aria-label={title + " breakdown"}>
+          {labels.map((label, i) => (
+            <li key={label} className={!counts[i] ? "chart-zero" : ""}>
+              <i style={{ background: colors[i] }} />
+              <span className="chart-legend-label">
+                {label}
+                <span className="chart-meter">
+                  <span
+                    style={{
+                      width: (total ? (counts[i] / total) * 100 : 0) + "%",
+                      background: colors[i],
+                    }}
                   />
-                ) : (
-                  <path key={s.i} d={s.path} fill={shade(colors[s.i])} />
-                ),
-              )}
-            </g>
+                </span>
+              </span>
+              <b>{counts[i]}</b>
+              <small>
+                {total ? Math.round((counts[i] / total) * 100) : 0}%
+              </small>
+            </li>
           ))}
-          <g transform="translate(0 25) scale(1 .7)">
-            {slices.map((s) =>
-              s.n === total ? (
-                <circle
-                  key={s.i}
-                  cx="120"
-                  cy="120"
-                  r="104"
-                  fill={colors[s.i]}
-                  stroke="white"
-                  strokeWidth="1.5"
-                >
-                  <title>{`${labels[s.i]}: ${s.n} (100%)`}</title>
-                </circle>
-              ) : (
-                <path
-                  key={s.i}
-                  d={s.path}
-                  fill={colors[s.i]}
-                  stroke="white"
-                  strokeWidth="1.5"
-                  strokeLinejoin="round"
-                >
-                  <title>{`${labels[s.i]}: ${s.n} (${Math.round((s.n / total) * 100)}%)`}</title>
-                </path>
-              ),
-            )}
-          </g>
-        </svg>
-      ) : (
-        <p className="chart-empty">No assets to chart</p>
-      )}
-      <ul>
-        {labels.map((label, i) => (
-          <li key={label}>
-            <i style={{ background: colors[i] }} />
-            <span>{label}</span>
-            <b>{counts[i]}</b>
-            <small>{total ? Math.round((counts[i] / total) * 100) : 0}%</small>
-          </li>
-        ))}
-      </ul>
+        </ul>
+      </div>
     </section>
   );
 }
@@ -156,7 +232,17 @@ export default function PortfolioCharts({ assets }: { assets: any[] }) {
   return (
     <div className="portfolio-charts">
       <Pie
+        title="Asset types"
+        subtitle="Composition of your portfolio"
+        labels={assetTypes}
+        colors={["#f57920", "#3478db", "#169d79", "#8556cf", "#45546b"]}
+        assets={assets}
+        field="assetType"
+        fallback="Billboards"
+      />
+      <Pie
         title="Condition ratings"
+        subtitle="Current condition across assets"
         labels={conditions}
         colors={conditionColors}
         assets={assets}
@@ -165,6 +251,7 @@ export default function PortfolioCharts({ assets }: { assets: any[] }) {
       />
       <Pie
         title="Maintenance priority"
+        subtitle="Where attention is needed most"
         labels={priorities}
         colors={priorityColors}
         assets={assets}
@@ -173,6 +260,7 @@ export default function PortfolioCharts({ assets }: { assets: any[] }) {
       />
       <Pie
         title="Maintenance type"
+        subtitle="Distribution of planned work"
         labels={maintenanceTypes}
         colors={typeColors}
         assets={assets}

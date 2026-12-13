@@ -7,9 +7,10 @@ const router = Router();
 
 const uploadFile = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024, files: 1, fields: 1 },
+  limits: { fileSize: 10 * 1024 * 1024, files: 1, fields: 4 },
 }).single("file");
 
+router.get("/", c.list);
 router.post("/", uploadFile, c.upload);
 router.post("/main", roles("admin"), uploadFile, c.mainImage);
 router.get("/:id", c.read);

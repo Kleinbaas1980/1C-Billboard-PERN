@@ -1,3 +1,4 @@
+import { assetRow } from "../models/workflow.model.js";
 import type { Request, Response } from "express";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -8,7 +9,8 @@ export async function list(_req: Request, res: Response) {
   res.json(
     (
       await pool.query(
-        `SELECT d.*,u.email AS requested_by,u.name AS requester_name,r.email AS reviewed_by,json_build_object('location',a.location)::text AS asset_data FROM deletion_requests d JOIN users u ON u.id=d.requested_by_id JOIN assets a ON a.id=d.asset_id LEFT JOIN users r ON r.id=d.reviewed_by_id ORDER BY d.created_at DESC`,
+        `SELECT d.*,u.email AS requested_by,u.name AS requester_name,r.email AS reviewed_by,json_build_object('location',a.location)::text AS asset_data FROM deletion_requests d JOIN users u ON u.id=d.requested_by_id JOIN assets a ON a.id=d.asset_id LEFT JOIN users r ON r.id=d.reviewed_by_id WHERE ($1::boolean OR d.requested_by_id=$2) ORDER BY d.created_at DESC`,
+        [_req.user!.role === "admin", _req.user!.id],
       )
     ).rows,
   );
@@ -21,6 +23,7 @@ export async function request(req: Request, res: Response) {
       reason: z.string().trim().min(1).max(2000),
     })
     .parse(req.body);
+  await assetRow(req, a.assetId);
   await transaction(async (c) => {
     if (
       !(

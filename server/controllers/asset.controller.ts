@@ -1,5 +1,14 @@
+import { randomUUID } from "node:crypto";
 import { NextFunction, type Request, type Response } from "express";
 import { pool, transaction } from "../configs/database.js";
+import {
+  assetRow,
+  assetData,
+  canAccess,
+  persist,
+  photosFor,
+} from "../models/workflow.model.js";
+import { vehicleProfile } from "../domain/vehicles.js";
 import { listAssets } from "../models/asset.model.js";
 import { assetSchema, ratingSchema } from "../utils/validation.js";
 import { HttpError } from "../utils/errors.js";
@@ -9,7 +18,7 @@ import { get } from "@vercel/blob";
 import { Readable } from "node:stream";
 
 export async function list(_req: Request, res: Response) {
-  res.json(await listAssets());
+  res.json(await listAssets(_req.user));
 }
 
 export async function publicAsset(req: Request, res: Response) {
@@ -17,7 +26,7 @@ export async function publicAsset(req: Request, res: Response) {
   if (!/^[A-Z0-9-]{1,40}$/.test(id))
     throw new HttpError(404, "Asset not found.");
   const { rows } = await pool.query(
-    `SELECT a.id, a.company, a.advertiser, a.next_maintenance,
+    `SELECT a.id, a.company, CASE WHEN a.extra->>'assetType'='Vehicles' THEN '' ELSE a.advertiser END AS advertiser, a.extra->>'assetType' AS "assetType", a.next_maintenance,
           EXISTS (SELECT 1 FROM photos p WHERE p.asset_id = a.id AND p.is_main) AS "hasMainImage"
    FROM assets a WHERE a.id = $1 AND a.deleted_at IS NULL`,
     [id],
@@ -61,59 +70,102 @@ export async function publicMainImage(
 }
 
 export async function save(req: Request, res: Response) {
-  const a = assetSchema.parse(req.body);
+  const input = assetSchema.parse(req.body);
   await transaction(async (c) => {
-    const values = [
-      a.id,
-      a.location,
-      a.company,
-      a.advertiser,
-      a.contact,
-      a.email,
-      a.phone,
-      a.gps,
-      a.last || null,
-      a.next || null,
-      a.comments,
-      a.condition,
-      a.priority,
-      a.maintenanceType,
-      req.user!.id,
-      a.element,
-      a.serial_number,
-    ];
-    if (a.mode === "create") {
+    const previous = (
+      await c.query("SELECT * FROM assets WHERE id=$1 FOR UPDATE", [input.id])
+    ).rows[0];
+    if (previous?.deleted_at)
+      throw new HttpError(410, "Deleted asset numbers cannot be reused.");
+    if (input.mode === "create" && previous)
+      throw new HttpError(409, "Asset number already exists.");
+    if (input.mode === "edit" && !previous)
+      throw new HttpError(404, "Asset unavailable.");
+    const old = previous ? assetData(previous) : null;
+    const a: any = {
+      ...old,
+      ...input,
+      assetType:
+        input.assetType ||
+        old?.assetType ||
+        (input.element === "Vehicles" ? "Vehicles" : "Billboards"),
+    };
+    if ((old && !canAccess(req.user, old)) || !canAccess(req.user, a))
+      throw new HttpError(403, "Asset outside your assigned portfolios.");
+    if (
+      req.user!.role !== "admin" &&
+      old &&
+      (old.company !== a.company || old.assetType !== a.assetType)
+    )
+      throw new HttpError(403, "Only admins can reassign an asset.");
+    if (old && old.condition !== a.condition)
+      throw new HttpError(
+        400,
+        "Record condition changes using the Assessments tab.",
+      );
+    if (a.assetType === "Vehicles")
+      a.vehicle = vehicleProfile(input.vehicle, old?.vehicle);
+    else if (old?.vehicle?.trips?.length || old?.vehicle?.services?.length)
+      throw new HttpError(409, "Vehicles with history must remain vehicles.");
+    else delete a.vehicle;
+    if (!previous)
       await c.query(
-        "INSERT INTO assets(id,location,company,advertiser,contact,email,phone,gps,last_maintenance,next_maintenance,comments,condition,priority,maintenance_type,assessed_by, element, serial_number) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)",
-        values,
+        "INSERT INTO assets(id,company,location,assessed_by) VALUES($1,$2,$3,$4)",
+        [a.id, a.company, a.location, req.user!.id],
       );
-    } else {
-      const r = await c.query(
-        "UPDATE assets SET location=$2,company=$3,advertiser=$4,contact=$5,email=$6,phone=$7,gps=$8,last_maintenance=$9,next_maintenance=$10,comments=$11,condition=$12,priority=$13,maintenance_type=$14,assessed_by=$15, element=$16, serial_number=$17,updated_at=now() WHERE id=$1 AND deleted_at IS NULL",
-        values,
-      );
-      if (!r.rowCount) throw new HttpError(404, "Asset unavailable.");
-    }
+    await persist(c, a.id, a, req.user!.id);
     await c.query(
       "INSERT INTO audit_logs(actor_id,action,entity_id) VALUES($1,$2,$3)",
-      [req.user!.id, "asset." + a.mode, a.id],
+      [req.user!.id, "asset." + input.mode, a.id],
     );
   });
   res.json({ ok: true });
 }
 
 export async function ratings(req: Request, res: Response) {
-  const a = ratingSchema.parse(req.body);
-  const r = await pool.query(
-    "UPDATE assets SET condition=$2,priority=$3,assessed_by=$4,updated_at=now() WHERE id=$1 AND deleted_at IS NULL",
-    [a.id, a.condition, a.priority, req.user!.id],
-  );
-  if (!r.rowCount) throw new HttpError(404, "Asset unavailable.");
+  const input = ratingSchema.parse(req.body);
+  await transaction(async (c) => {
+    const row = await assetRow(req, input.id, c, true),
+      a = assetData(row),
+      id = randomUUID(),
+      now = new Date(),
+      date = now.toLocaleDateString("en-CA", {
+        timeZone: "Africa/Johannesburg",
+      }),
+      updated = {
+        ...a,
+        condition: input.condition,
+        priority: input.priority,
+        lastAssessmentDate: date,
+        latestAssessmentId: id,
+      };
+    await persist(c, input.id, updated, req.user!.id);
+    await c.query(
+      "INSERT INTO asset_assessments(id,asset_id,assessment_date,next_due_date,recorded_by,condition,priority,snapshot) VALUES($1,$2,$3,$4,$5,$6,$7,$8)",
+      [
+        id,
+        input.id,
+        date,
+        a.nextAssessmentDate || null,
+        req.user!.name,
+        input.condition,
+        input.priority,
+        JSON.stringify({
+          asset: updated,
+          assessmentDate: date,
+          nextDueDate: a.nextAssessmentDate || "",
+          recordedAt: now.toISOString(),
+          recordedBy: req.user!.name,
+          photos: await photosFor(input.id, c),
+        }),
+      ],
+    );
+  });
   res.json({ ok: true });
 }
 
 export async function excel(_req: Request, res: Response) {
-  const assets = await listAssets();
+  const assets = await listAssets(_req.user);
   const photos = assets.flatMap((a) => a.photos);
   const bytes = assetRegisterXlsx(assets, photos, env.CLIENT_ORIGIN);
   res

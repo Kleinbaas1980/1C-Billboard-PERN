@@ -1,7 +1,24 @@
 import { unzipSync, zipSync, strFromU8, strToU8 } from "fflate";
 import { conditions, priorities, maintenanceTypes } from "./ratings.js";
+import { assetTypeOf } from "../domain/asset-taxonomy.js";
+import { serviceStatus } from "../domain/vehicles.js";
 import { templateBase64 } from "./asset-register-template.js";
-
+function columnName(index: number) {
+  let result = "";
+  for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26))
+    result = String.fromCharCode(65 + ((n - 1) % 26)) + result;
+  return result;
+}
+const vehicleHeaders = [
+  "Vehicle type",
+  "Registration",
+  "Current odometer km",
+  "Service interval km",
+  "Next service km",
+  "Next service date",
+  "Service interval months",
+  "Service status",
+];
 const xml = (v: unknown) =>
   String(v ?? "")
     .slice(0, 32767)
@@ -20,7 +37,24 @@ export function assetRegisterXlsx(
   );
   const key = "xl/worksheets/sheet2.xml",
     sheet = strFromU8(files[key]);
-  const header = sheet.match(/<x:row r="1"[\s\S]*?<\/x:row>/)![0];
+  const header = sheet
+    .match(/<x:row r="1"[\s\S]*?<\/x:row>/)![0]
+    .replace("Company", "Asset owner")
+    .replace(
+      "</x:row>",
+      '<x:c r="T1" s="3" t="inlineStr"><x:is><x:t>Asset type</x:t></x:is></x:c>' +
+        vehicleHeaders
+          .map(
+            (name, i) =>
+              '<x:c r="' +
+              columnName(20 + i) +
+              '1" s="3" t="inlineStr"><x:is><x:t>' +
+              name +
+              "</x:t></x:is></x:c>",
+          )
+          .join("") +
+        "</x:row>",
+    );
   const rows = assets
     .map((a, i) => {
       const ps = photos.filter((p) => p.asset_id === a.id);
@@ -46,6 +80,15 @@ export function assetRegisterXlsx(
           .map((p) => origin + "/api/photos/" + encodeURIComponent(p.id))
           .join("\n"),
         origin + "/workspace?asset=" + encodeURIComponent(a.id),
+        assetTypeOf(a),
+        a.vehicle?.vehicleType,
+        a.vehicle?.registration,
+        a.vehicle?.odometerKm,
+        a.vehicle?.serviceIntervalKm,
+        a.vehicle?.nextServiceKm,
+        a.vehicle?.nextServiceDate,
+        a.vehicle?.serviceIntervalMonths,
+        serviceStatus(a)?.label,
       ];
       return (
         '<x:row r="' +
@@ -53,7 +96,7 @@ export function assetRegisterXlsx(
         '" ht="48" customHeight="1">' +
         values
           .map((v, j) => {
-            const ref = String.fromCharCode(65 + j) + (i + 2),
+            const ref = columnName(j) + (i + 2),
               style = j === 11 || j === 12 ? 6 : j === 16 ? 7 : 3;
             if (
               (j === 11 || j === 12) &&
@@ -77,12 +120,25 @@ export function assetRegisterXlsx(
     ),
   );
   const tableKey = "xl/tables/table1.xml",
-    range = "A1:S" + Math.max(2, assets.length + 1);
+    range = "A1:AB" + Math.max(2, assets.length + 1);
   files[tableKey] = strToU8(
     strFromU8(files[tableKey])
       .replace('ref="A1:S4"', 'ref="' + range + '"')
       .replace(/<x:autoFilter[^>]*\/>/, '<x:autoFilter ref="' + range + '"/>')
-      .replace("TableStyleMedium2", "TableStyleMedium9"),
+      .replace("TableStyleMedium2", "TableStyleMedium9")
+      .replace('name="Company"', 'name="Asset owner"')
+      .replace('count="19"', 'count="28"')
+      .replace(
+        "</x:tableColumns>",
+        '<x:tableColumn id="20" name="Asset type"/>' +
+          vehicleHeaders
+            .map(
+              (name, i) =>
+                '<x:tableColumn id="' + (21 + i) + '" name="' + name + '"/>',
+            )
+            .join("") +
+          "</x:tableColumns>",
+      ),
   );
   // Refresh saved formula results and native chart caches from this export's records.
   const counts = (labels: string[], field: string, fallback: string) =>

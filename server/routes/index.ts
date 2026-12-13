@@ -11,11 +11,13 @@ import {
 import { uploadPassword } from "../controllers/member.controller.js";
 import { unlock, unlocked } from "../controllers/photo.controller.js";
 import { requireAuth, roles } from "../middleware/auth.js";
+import workflowRoutes from "./workflow.routes.js";
 const router = Router();
 router.use("/auth", authRoutes);
 router.get("/public/assets/:id", publicAsset);
 router.get("/public/assets/:id/main-image", publicMainImage);
 router.use(requireAuth);
+router.use(workflowRoutes);
 router.use("/assets", assetRoutes);
 router.use("/members", memberRoutes);
 router.use("/photos", photoRoutes);

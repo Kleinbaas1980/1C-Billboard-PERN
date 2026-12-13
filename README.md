@@ -71,3 +71,22 @@ Next proxy rewrites: https://nextjs.org/docs/app/api-reference/config/next-confi
 ## Verification
 
 TypeScript checks, frontend/backend builds and included tests can run without production credentials. API integration tests run against the PostgreSQL engine through PGlite (a test-only dependency), not a SQL mock. You can optionally set `TEST_DATABASE_URL` to a disposable PostgreSQL database whose name ends in `_1c_test`. Tests never use the production `DATABASE_URL`; the test database must be empty and is expendable. External Neon and Vercel Blob connectivity must be verified with your filled configuration before launch.
+
+
+## Current platform parity update
+
+The existing `client/` and `server/` now include the current navy/orange interface, infographic overview, asset owner/type filters, shared vehicles, trip and service history, condition assessment snapshots, configurable QR scan forms, timestamped photo uploads, billboard drawings/council documents, admin-only contracts and renewals, portfolio reports, report print selection, and editable Excel register/dashboard.
+
+Authentication remains email/password with JWT HttpOnly cookies; ChatGPT account login is not used in the PERN version. No sample data is created automatically. Admins can explicitly add and delete a marked demo pack from the workspace.
+
+### Deploy this branch without merging
+
+**Vercel hosts Next.js; Render hosts Express.** No Express server is bundled into Vercel. Keep the Vercel Root Directory set to `client`. Set Vercel's `API_PROXY_TARGET` to the HTTPS origin of the existing Render service, without a trailing `/api` or slash. Next.js forwards browser `/api` requests to Render so JWT/CSRF cookies stay same-origin.
+
+On Render, build the repository workspaces with `npm ci && npm run build --workspace server`, then start with `npm run start --workspace server`. Deploy this feature branch to a staging service for testing while the pull request remains unmerged. The production Render service can continue following its existing branch until the change is approved.
+
+Render needs `DATABASE_URL` (Neon PostgreSQL), distinct 64+ character `JWT_SECRET` and `CSRF_SECRET`, `BLOB_READ_WRITE_TOKEN` (private Vercel Blob store), and `CLIENT_ORIGIN` (the exact frontend browser origin). Configure `TRUST_PROXY_HOPS` for the actual reverse-proxy chain. Account reset emails additionally need `RESEND_API_KEY` and `CLIENT_URL`. Keep all these server secrets on Render, never in browser variables. A staging deployment needs its matching frontend origin.
+
+Run `npm run db:migrate` on Render against the target PostgreSQL database **before using the new workflows**. The command applies idempotent SQL files in `server/sql/` in order; it does not delete existing assets. Migration 002 adds missing legacy columns and workflow tables. Do not apply Cloudflare/SQLite migrations to PostgreSQL.
+
+Existing Neon records are preserved. Runtime records/uploads from the ChatGPT-hosted installation are not copied by pushing source; moving those records requires a separate authorised data export/import. No demo data is created automatically. Admins can explicitly add/delete marked demo assets from the workspace.

@@ -28,6 +28,7 @@ export default function RootLayout({
     <html lang="en">
       <body>
         <AuthProvider>{children}</AuthProvider>
+        <div className="brand-credit">Empowered by 1 Crew Group</div>
       </body>
     </html>
   );

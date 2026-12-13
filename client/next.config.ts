@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 const config: NextConfig = {
-  experimental: { proxyClientMaxBodySize: "12mb" },
+  experimental: { proxyClientMaxBodySize: "24mb" },
   async rewrites() {
     return [
       {

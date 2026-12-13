@@ -1,3 +1,7 @@
+import {
+  isVehicleAsset,
+  vehicleHiddenFields,
+} from "@/lib/asset-fields";
 import { Asset } from "@/app/asset-workspace";
 import { COMPANIES } from "@/lib/register-form";
 import { LocateFixed, X } from "lucide-react";
@@ -114,52 +118,59 @@ export default function RegisterAssetForm({
             ["phone", "Phone", "Contact number"],
             ["last", "Last maintenance date", ""],
             ["next", "Next maintenance due", ""],
-          ].map(([key, label, placeholder]) => (
-            <label key={key}>
-              {label}
-              {["id", "company", "location"].includes(key) && " *"}
-              <input
-                required={["id", "company", "location"].includes(key)}
-                disabled={key === "id" && !creating}
-                maxLength={key === "id" ? 40 : 500}
-                type={
-                  key === "email"
-                    ? "email"
-                    : ["last", "next"].includes(key)
-                      ? "date"
-                      : "text"
-                }
-                value={(edit as any)[key]}
-                placeholder={placeholder}
-                onChange={(e) =>
-                  setEdit({
-                    ...edit,
-                    [key]:
-                      key === "id"
-                        ? e.target.value.toUpperCase()
-                        : e.target.value,
-                  })
-                }
-              />
+          ]
+            .filter(
+              ([key]) =>
+                !isVehicleAsset(edit) || !vehicleHiddenFields.includes(key),
+            )
+            .map(([key, label, placeholder]) => (
+              <label key={key}>
+                {label}
+                {["id", "company", "location"].includes(key) && " *"}
+                <input
+                  required={["id", "company", "location"].includes(key)}
+                  disabled={key === "id" && !creating}
+                  maxLength={key === "id" ? 40 : 500}
+                  type={
+                    key === "email"
+                      ? "email"
+                      : ["last", "next"].includes(key)
+                        ? "date"
+                        : "text"
+                  }
+                  value={(edit as any)[key]}
+                  placeholder={placeholder}
+                  onChange={(e) =>
+                    setEdit({
+                      ...edit,
+                      [key]:
+                        key === "id"
+                          ? e.target.value.toUpperCase()
+                          : e.target.value,
+                    })
+                  }
+                />
+              </label>
+            ))}
+          {!isVehicleAsset(edit) && (
+            <label>
+              GPS coordinates
+              <div className="input-action">
+                <input
+                  value={edit.gps}
+                  placeholder="Latitude, longitude"
+                  onChange={(e) => setEdit({ ...edit, gps: e.target.value })}
+                />
+                <button
+                  type="button"
+                  onClick={gps}
+                  title="Capture current GPS location"
+                >
+                  <LocateFixed size={20} />
+                </button>
+              </div>
             </label>
-          ))}
-          <label>
-            GPS coordinates
-            <div className="input-action">
-              <input
-                value={edit.gps}
-                placeholder="Latitude, longitude"
-                onChange={(e) => setEdit({ ...edit, gps: e.target.value })}
-              />
-              <button
-                type="button"
-                onClick={gps}
-                title="Capture current GPS location"
-              >
-                <LocateFixed size={20} />
-              </button>
-            </div>
-          </label>
+          )}
           {[
             ["condition", "Condition rating", conditions],
             ["priority", "Priority rating", priorities],
@@ -191,7 +202,7 @@ export default function RegisterAssetForm({
         </div>
         <div className="form-footer">
           <small>
-            Save the asset to generate its QR code and add site photos.
+            Save the asset to generate its QR code and add asset photos.
           </small>
           <button className="primary" disabled={busy}>
             {busy ? "Saving…" : "Save asset"}

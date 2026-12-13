@@ -1,3 +1,7 @@
+import {
+  isVehicleAsset,
+  vehicleHiddenLabels,
+} from "@/lib/asset-fields";
 import { Asset } from "@/app/asset-workspace";
 import MainImageUpload from "@/app/main-image-upload";
 import PhotoUploadGate from "@/app/photo-upload-gate";
@@ -43,7 +47,7 @@ export default function Tabs({
             {t === "qr"
               ? "QR code & label"
               : t === "photos"
-                ? "Site photos"
+                ? "Asset photos"
                 : "Asset details"}
           </button>
         ))}
@@ -67,12 +71,18 @@ export default function Tabs({
             ["Condition rating", selected.condition],
             ["Priority rating", selected.priority],
             ["Type of maintenance", selected.maintenanceType],
-          ].map(([k, v]) => (
-            <div key={k}>
-              <span>{k}</span>
-              <strong>{v || "Not recorded"}</strong>
-            </div>
-          ))}
+          ]
+            .filter(
+              ([k]) =>
+                !isVehicleAsset(selected) ||
+                !vehicleHiddenLabels.includes(k || ""),
+            )
+            .map(([k, v]) => (
+              <div key={k}>
+                <span>{k}</span>
+                <strong>{v || "Not recorded"}</strong>
+              </div>
+            ))}
           <div className="full comments">
             <span>General comments</span>
             <p>{selected.comments || "No comments recorded."}</p>
