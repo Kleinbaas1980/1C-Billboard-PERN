@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import supertest from "supertest";
+import serverless from "serverless-http";
 import { PGlite } from "@electric-sql/pglite";
 import { Pool } from "pg";
 import { hashPassword } from "../utils/crypto.js";
@@ -47,6 +48,12 @@ test("real SQL and HTTP auth, role checks, public privacy, approval and revocati
     );
     if (db instanceof PGlite) await db.exec(schema);
     else await db.query(schema);
+    const workflowSchema = await readFile(
+      new URL("../sql/002_asset_workflows.sql", import.meta.url),
+      "utf8",
+    );
+    if (db instanceof PGlite) await db.exec(workflowSchema);
+    else await db.query(workflowSchema);
     const owner = randomUUID();
     await query(
       "INSERT INTO users(id,email,name,role,password_hash,is_owner) VALUES($1,$2,$3,$4,$5,true)",
@@ -58,16 +65,19 @@ test("real SQL and HTTP auth, role checks, public privacy, approval and revocati
         await hashPassword("Testing!Password123"),
       ],
     );
+    const bridge = serverless(app);
+    const bridgeReply:any = await bridge({httpMethod:'GET',path:'/api/auth/csrf',headers:{},body:null,requestContext:{identity:{sourceIp:'127.0.0.1'}}},{});
+    assert.equal(bridgeReply.statusCode,200);
+    assert.ok(JSON.parse(bridgeReply.body).token);
+    assert.ok(JSON.stringify(bridgeReply).includes('bc_csrf'));
     const anonymous = supertest(app);
     assert.equal((await anonymous.get("/api/assets")).status, 401);
     assert.equal(
       (
-        await anonymous
-          .post("/api/auth/login")
-          .send({
-            email: "owner@test.example",
-            password: "Testing!Password123",
-          })
+        await anonymous.post("/api/auth/login").send({
+          email: "owner@test.example",
+          password: "Testing!Password123",
+        })
       ).status,
       403,
     );
@@ -104,6 +114,7 @@ test("real SQL and HTTP auth, role checks, public privacy, approval and revocati
     assert.equal(
       (
         await sendAdmin("/api/members", {
+          assignedOwners: ["Test owner"],
           name: "Test Assessor",
           email: "assessor@test.example",
           role: "assessor",
@@ -130,11 +141,17 @@ test("real SQL and HTTP auth, role checks, public privacy, approval and revocati
     const listing = await admin.get("/api/assets");
     assert.equal(listing.body[0].assessorEmail, "owner@test.example");
     const publicCard = await anonymous.get("/api/public/assets/TEST-001");
-    assert.deepEqual(Object.keys(publicCard.body).sort(), [
-      "advertiser",
-      "company",
-      "id",
-    ]);
+    assert.deepEqual(
+      Object.keys(publicCard.body).sort(),
+      [
+        "advertiser",
+        "company",
+        "id",
+        "assetType",
+        "hasMainImage",
+        "next_maintenance",
+      ].sort(),
+    );
     const assessor = supertest.agent(app);
     const assessorCsrf = (await assessor.get("/api/auth/csrf")).body.token;
     const sendAssessor = (
@@ -216,6 +233,184 @@ test("real SQL and HTTP auth, role checks, public privacy, approval and revocati
       (await assessor.get("/api/upload-unlock?asset=TEST-001")).body.unlocked,
       false,
     );
+    // Scope is checked server-side, including direct IDs and protected files.
+    assert.equal(
+      (
+        await sendAdmin("/api/assets", {
+          id: "OTHER-001",
+          location: "Other",
+          company: "Other owner",
+          mode: "create",
+        })
+      ).status,
+      200,
+    );
+    assert.equal(
+      (await assessor.get("/api/assets")).body.some(
+        (a: any) => a.id === "OTHER-001",
+      ),
+      false,
+    );
+    assert.equal(
+      (await assessor.get("/api/assessments?asset=OTHER-001")).status,
+      404,
+    );
+    assert.equal((await assessor.get("/api/contracts")).status, 403);
+    assert.equal(
+      (await assessor.get("/api/contracts/" + randomUUID())).status,
+      403,
+    );
+    assert.equal(
+      (
+        await sendAdmin("/api/assets", {
+          id: "VEH-001",
+          location: "Depot",
+          company: "Other owner",
+          assetType: "Vehicles",
+          vehicle: {
+            vehicleType: "Bakkie",
+            registration: "CA-123",
+            odometerKm: 100,
+            serviceIntervalKm: 15000,
+          },
+          mode: "create",
+        })
+      ).status,
+      200,
+    );
+    assert.equal(
+      (await assessor.get("/api/assets")).body.some(
+        (a: any) => a.id === "VEH-001",
+      ),
+      true,
+    );
+    const start = await sendAssessor("/api/vehicles", {
+      assetId: "VEH-001",
+      action: "startTrip",
+      startKm: 100,
+      purpose: "Inspection",
+      startTime: "2000-01-01T00:00:00Z",
+    });
+    assert.equal(start.status, 200, JSON.stringify(start.body));
+    assert.equal(
+      (
+        await sendAssessor("/api/vehicles", {
+          assetId: "VEH-001",
+          action: "startTrip",
+          startKm: 100,
+        })
+      ).status,
+      400,
+    );
+    const current = (await assessor.get("/api/assets")).body.find(
+      (a: any) => a.id === "VEH-001",
+    );
+    assert.notEqual(current.vehicle.trips[0].startTime, "2000-01-01T00:00:00Z");
+    assert.equal(
+      (
+        await sendAssessor("/api/vehicles", {
+          assetId: "VEH-001",
+          action: "finishTrip",
+          tripId: current.vehicle.trips[0].id,
+          endKm: 120,
+        })
+      ).status,
+      200,
+    );
+    const scan = await sendAssessor("/api/asset-visits", {
+      assetId: "TEST-001",
+      requestId: randomUUID(),
+      scannedAt: "2000-01-01",
+    });
+    assert.equal(scan.status, 200);
+    assert.notEqual(scan.body.scannedAt, "2000-01-01");
+    const config = (await assessor.get("/api/scan-forms?asset=TEST-001")).body;
+    const answers: any = {
+      assessmentDate: "2000-01-01",
+      condition: "Poor",
+      priority: "P1 — Urgent",
+      maintenanceType: "Inspection",
+      comments: "Test assessment",
+    };
+    for (const f of config.form.fields)
+      if (f.required && !(f.id in answers))
+        answers[f.id] =
+          f.type === "checkbox"
+            ? true
+            : f.type === "number"
+              ? 1
+              : f.type === "select"
+                ? f.options[0]
+                : "test";
+    const submit = await sendAssessor("/api/scan-submissions", {
+      asset: "TEST-001",
+      visitId: scan.body.id,
+      version: config.version,
+      answers,
+    });
+    assert.equal(submit.status, 201, JSON.stringify(submit.body));
+    assert.equal(
+      (
+        await sendAssessor("/api/scan-submissions", {
+          asset: "TEST-001",
+          visitId: scan.body.id,
+          version: config.version,
+          answers,
+        })
+      ).status,
+      409,
+    );
+    const assessed = (await assessor.get("/api/assets")).body.find(
+      (a: any) => a.id === "TEST-001",
+    );
+    assert.equal(assessed.priority, "P1 — Urgent");
+    assert.equal(
+      assessed.lastAssessmentDate,
+      new Date(scan.body.scannedAt).toLocaleDateString("en-CA", {
+        timeZone: "Africa/Johannesburg",
+      }),
+    );
+    const history = (await assessor.get("/api/assessments?asset=TEST-001"))
+      .body;
+    assert.equal(history.length, 2);
+    assert.equal(
+      (await assessor.get("/api/assessments/" + history[0].id)).body.scanForm
+        .answers.priority,
+      "P1 — Urgent",
+    );
+    assert.equal(
+      (
+        await sendAssessor("/api/scan-forms", {
+          asset: "TEST-001",
+          form: config.form,
+        })
+      ).status,
+      403,
+    );
+    assert.equal(
+      (
+        await sendAdmin("/api/scan-forms", {
+          asset: "TEST-001",
+          form: config.form,
+        })
+      ).status,
+      200,
+    );
+    const scan2 = await sendAssessor("/api/asset-visits", {
+      assetId: "TEST-001",
+      requestId: randomUUID(),
+    });
+    assert.equal(
+      (
+        await sendAssessor("/api/scan-submissions", {
+          asset: "TEST-001",
+          visitId: scan2.body.id,
+          version: config.version,
+          answers,
+        })
+      ).status,
+      409,
+    );
     const excel = await admin.get("/api/assets/export");
     assert.equal(excel.status, 200);
     assert.match(excel.headers["content-type"], /spreadsheetml/);
@@ -257,7 +452,12 @@ test("real SQL and HTTP auth, role checks, public privacy, approval and revocati
       (await anonymous.get("/api/public/assets/TEST-001")).status,
       404,
     );
-    assert.equal((await admin.get("/api/assets")).body.length, 0);
+    assert.equal(
+      (await admin.get("/api/assets")).body.some(
+        (a: any) => a.id === "TEST-001",
+      ),
+      false,
+    );
     assert.equal(
       (
         await sendAdmin(

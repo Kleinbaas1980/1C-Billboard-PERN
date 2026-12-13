@@ -1,13 +1,14 @@
 import { Resend } from "resend";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
-
 export async function sendTokenEmail(
   email: string,
   token: string,
   purpose: "verify" | "reset",
 ) {
-  const base = process.env.CLIENT_URL;
+  if (!process.env.RESEND_API_KEY)
+    throw new Error("RESEND_API_KEY is required to send account emails");
+  const resend = new Resend(process.env.RESEND_API_KEY);
+  const base = process.env.CLIENT_URL || process.env.CLIENT_ORIGIN;
   if (!base) throw new Error("APP_URL is not set");
 
   const path = purpose === "verify" ? "/verify-email" : "/reset-password";

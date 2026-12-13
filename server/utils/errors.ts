@@ -1,4 +1,5 @@
 import type { Request, Response, NextFunction } from "express";
+import { VehicleValidationError } from "../domain/vehicles.js";
 import { ZodError } from "zod";
 import multer from "multer";
 
@@ -47,6 +48,10 @@ export function errorHandler(
   }
   if (err instanceof SyntaxError && "body" in err) {
     res.status(400).json({ error: "Invalid JSON body." });
+    return;
+  }
+  if (err instanceof VehicleValidationError) {
+    res.status(400).json({ error: err.message });
     return;
   }
   const code = (err as { code?: string })?.code;

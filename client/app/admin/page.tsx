@@ -5,7 +5,9 @@ import { RequireAuth } from "@/contexts/auth-context";
 export default function Admin() {
   return (
     <RequireAuth admin>
-      <TeamAdmin />
+      <div className="asset-dark-theme">
+        <TeamAdmin />
+      </div>
     </RequireAuth>
   );
 }

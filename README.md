@@ -71,3 +71,20 @@ Next proxy rewrites: https://nextjs.org/docs/app/api-reference/config/next-confi
 ## Verification
 
 TypeScript checks, frontend/backend builds and included tests can run without production credentials. API integration tests run against the PostgreSQL engine through PGlite (a test-only dependency), not a SQL mock. You can optionally set `TEST_DATABASE_URL` to a disposable PostgreSQL database whose name ends in `_1c_test`. Tests never use the production `DATABASE_URL`; the test database must be empty and is expendable. External Neon and Vercel Blob connectivity must be verified with your filled configuration before launch.
+
+
+## Current platform parity update
+
+The existing `client/` and `server/` now include the current navy/orange interface, infographic overview, asset owner/type filters, shared vehicles, trip and service history, condition assessment snapshots, configurable QR scan forms, timestamped photo uploads, billboard drawings/council documents, admin-only contracts and renewals, portfolio reports, report print selection, and editable Excel register/dashboard.
+
+Authentication remains email/password with JWT HttpOnly cookies; ChatGPT account login is not used in the PERN version. No sample data is created automatically. Admins can explicitly add and delete a marked demo pack from the workspace.
+
+### Deploy this branch without merging
+
+Use the existing Vercel project with Root Directory `client`, install command `cd .. && npm ci`, build command `npm run build`, and enable access to files outside the Root Directory. The client has a Node runtime `/api/[...path]` bridge to the Express app in `server/`. Leave `API_PROXY_TARGET` unset for this deployment mode. Alternatively, deploy Express separately and set `API_PROXY_TARGET` to its HTTPS origin.
+
+Set `DATABASE_URL` (Neon PostgreSQL), two distinct 64+ character `JWT_SECRET` and `CSRF_SECRET`, `BLOB_READ_WRITE_TOKEN` (private Vercel Blob store), and `CLIENT_ORIGIN` (the exact browser origin). Set `TRUST_PROXY_HOPS` according to the hosting proxy chain. Password reset mail additionally needs `RESEND_API_KEY` and `CLIENT_URL`. These are server secrets even when configured on the Vercel client project; never prefix them with NEXT_PUBLIC_. Each preview needs its exact origin configured before authenticated writes can succeed.
+
+Apply `npm run db:migrate` against the target PostgreSQL database **before using the new workflows**. The command applies the idempotent SQL files in `server/sql/` in order; it does not delete existing assets. Migration 002 adds missing legacy columns and the workflow tables. Do not copy Cloudflare/SQLite migrations into PostgreSQL.
+
+Runtime records and uploaded files are not copied from the ChatGPT-hosted database by a Git push. Existing Neon records are retained; migrating real records from another installation requires a separate authorised data export/import. Uploaded contracts remain private and are never returned to assessors.

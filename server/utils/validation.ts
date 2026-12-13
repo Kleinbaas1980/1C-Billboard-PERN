@@ -23,6 +23,11 @@ export const assetSchema = z.object({
   id: z.string().regex(/^[A-Z0-9-]{1,40}$/),
   location: z.string().trim().min(1).max(500),
   element: optionalText,
+  assetType: z
+    .enum(["Billboards", "TVs", "Ball Washers", "Clocks", "Vehicles"])
+    .optional(),
+  vehicle: z.unknown().optional(),
+  nextAssessmentDate: date,
   serial_number: z.string().max(100).optional().default(""),
   company: z.string().trim().min(1).max(500),
   advertiser: optionalText,

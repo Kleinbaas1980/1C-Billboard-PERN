@@ -5,6 +5,7 @@ export interface User {
   name: string;
   role: Role;
   owner: boolean;
+  assignedOwners: string[];
 }
 export interface Photo {
   id: string;

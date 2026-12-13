@@ -74,7 +74,7 @@ export default function ReportPrintOptions({
             " asset breakdown" +
             (selected.size === 1 ? "" : "s") +
             " included."}{" "}
-        Portfolio summaries and charts remain included.
+        Portfolio summaries, charts and asset registers remain included.
         Deselected breakdowns and their photos are hidden from the preview and
         printout.
       </p>

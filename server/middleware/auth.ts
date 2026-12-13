@@ -33,7 +33,7 @@ export async function requireAuth(
     )
       throw new HttpError(401, "Invalid session.");
     const { rows } = await pool.query<AuthUser>(
-      `SELECT u.id,u.email,u.name,u.role,u.is_owner,s.id AS "sessionId" FROM users u JOIN sessions s ON s.user_id=u.id WHERE u.id=$1 AND s.id=$2 AND u.active AND s.revoked_at IS NULL AND s.expires_at>now()`,
+      `SELECT u.id,u.email,u.name,u.role,u.is_owner,u.assigned_owners AS "assignedOwners",s.id AS "sessionId" FROM users u JOIN sessions s ON s.user_id=u.id WHERE u.id=$1 AND s.id=$2 AND u.active AND s.revoked_at IS NULL AND s.expires_at>now()`,
       [payload.sub, payload.sid],
     );
     if (!rows[0]) throw new HttpError(401, "Sign in to continue.");

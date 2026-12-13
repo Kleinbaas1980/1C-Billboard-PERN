@@ -1,14 +1,17 @@
 "use client";
 import { apiRequest } from "@/services/http";
 import { useEffect, useState } from "react";
+import { assetOwners } from "../../lib/asset-taxonomy";
+import OwnerDetails from "./owner-details";
 import UploadPasswordForm from "./upload-password-form";
 import DeletionApprovals from "../deletion-controls";
 export default function TeamAdmin() {
   const [members, setMembers] = useState<any[]>([]),
     [name, setName] = useState(""),
     [email, setEmail] = useState(""),
-    [role, setRole] = useState("assessor"),
     [password, setPassword] = useState(""),
+    [role, setRole] = useState("assessor"),
+    [assignedOwners, setAssignedOwners] = useState<string[]>([]),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   async function load() {
@@ -32,16 +35,18 @@ export default function TeamAdmin() {
           name,
           email,
           role,
+          assignedOwners,
           password: password || undefined,
         }),
       });
       const d: any = await r.json();
       if (!r.ok) throw Error(d.error);
       await load();
+      setPassword("");
       setName("");
       setEmail("");
       setRole("assessor");
-      setPassword("");
+      setAssignedOwners([]);
     } catch (e: any) {
       setError(e.message);
     } finally {
@@ -57,9 +62,12 @@ export default function TeamAdmin() {
           <h1>
             Team access<span>.</span>
           </h1>
-          <p>Add assessors and assign account roles.</p>
+          <p>
+            Assign assessors to asset-owner portfolios. Vehicles are shared
+            across all portfolios.
+          </p>
         </div>
-        <img src="/1c-logo.png" alt="1C" width="180" />
+        <img src="/1c-logo-dark.png" alt="1C" width="180" />
       </div>
       {error && (
         <div className="error" role="alert">
@@ -81,7 +89,7 @@ export default function TeamAdmin() {
               />
             </label>
             <label>
-              Account email
+              Email address
               <input
                 type="email"
                 required
@@ -98,7 +106,7 @@ export default function TeamAdmin() {
                 autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Required for new accounts"
+                placeholder="Required for a new member"
               />
             </label>
             <label>
@@ -109,6 +117,31 @@ export default function TeamAdmin() {
               </select>
             </label>
           </div>
+          {role === "assessor" && (
+            <fieldset className="portfolio-assignment">
+              <legend>Assigned portfolios / asset owners</legend>
+              <p>
+                Select one or more portfolios. Vehicles are automatically
+                shared.
+              </p>
+              {assetOwners.map((owner) => (
+                <label key={owner}>
+                  <input
+                    type="checkbox"
+                    checked={assignedOwners.includes(owner)}
+                    onChange={(e) =>
+                      setAssignedOwners(
+                        e.target.checked
+                          ? [...assignedOwners, owner]
+                          : assignedOwners.filter((o) => o !== owner),
+                      )
+                    }
+                  />
+                  {owner}
+                </label>
+              ))}
+            </fieldset>
+          )}
           <div className="form-footer">
             <p>
               Their assigned role controls access. Set their photo upload
@@ -128,6 +161,7 @@ export default function TeamAdmin() {
                 <th>NAME</th>
                 <th>ACCOUNT EMAIL</th>
                 <th>ROLE</th>
+                <th>PORTFOLIO ACCESS</th>
                 <th>ACTIONS</th>
               </tr>
             </thead>
@@ -138,6 +172,16 @@ export default function TeamAdmin() {
                   <td>{m.email}</td>
                   <td>{m.role}</td>
                   <td>
+                    {m.role === "admin"
+                      ? "All portfolios"
+                      : (m.assignedOwners || []).length
+                        ? m.assignedOwners.join(", ")
+                        : "Awaiting assignment"}
+                    <small className="shared-vehicle-note">
+                      Vehicles shared
+                    </small>
+                  </td>
+                  <td>
                     {m.owner ? (
                       "Owner"
                     ) : (
@@ -147,18 +191,15 @@ export default function TeamAdmin() {
                             setName(m.name);
                             setEmail(m.email);
                             setRole(m.role);
+                            setAssignedOwners(m.assignedOwners || []);
                           }}
                         >
-                          Edit role
+                          Edit access
                         </button>
                         <button
                           disabled={busy}
                           onClick={async () => {
-                            if (
-                              !confirm(
-                                "Deactivate account for " + m.email + "?",
-                              )
-                            )
+                            if (!confirm("Remove access for " + m.email + "?"))
                               return;
                             setBusy(true);
                             try {
@@ -188,6 +229,7 @@ export default function TeamAdmin() {
           </table>
         </div>
       </section>
+      <OwnerDetails />
       <UploadPasswordForm members={members} />
       <DeletionApprovals />
       <p className="role-help">

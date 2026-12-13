@@ -7,6 +7,7 @@ export interface AuthUser {
   role: Role;
   is_owner: boolean;
   sessionId: string;
+  assignedOwners: string[];
 }
 
 declare global {

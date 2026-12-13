@@ -11,6 +11,8 @@ export function publicUser(u: {
   name: string;
   role: string;
   is_owner: boolean;
+  assigned_owners?: string[];
+  assignedOwners?: string[];
 }) {
   return {
     id: u.id,
@@ -18,5 +20,6 @@ export function publicUser(u: {
     name: u.name,
     role: u.role,
     owner: u.is_owner,
+    assignedOwners: u.assigned_owners || u.assignedOwners || [],
   };
 }

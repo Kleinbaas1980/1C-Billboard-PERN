@@ -1,7 +1,16 @@
 import type { NextConfig } from "next";
 const config: NextConfig = {
-  experimental: { proxyClientMaxBodySize: "12mb" },
+  experimental: { proxyClientMaxBodySize: "24mb" },
+  webpack(config) {
+    config.resolve.extensionAlias = {
+      ...config.resolve.extensionAlias,
+      ".js": [".ts", ".tsx", ".js"],
+      ".mjs": [".mts", ".mjs"],
+    };
+    return config;
+  },
   async rewrites() {
+    if (!process.env.API_PROXY_TARGET) return [];
     return [
       {
         source: "/api/:path*",
