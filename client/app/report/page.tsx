@@ -5,6 +5,8 @@ import { apiError } from "@/services/http";
 import { RequireAuth, useAuth } from "@/contexts/auth-context";
 import { isUrgent } from "@/lib/ratings";
 import PrintControls from "./print-controls";
+import ReportPrintOptions from "./print-options";
+import { isVehicleAsset, vehicleHiddenLabels } from "@/lib/asset-fields";
 import ReportSelector from "./report-selector";
 import PortfolioCharts from "./portfolio-charts";
 
@@ -71,6 +73,7 @@ function Report() {
   return (
     <div className="report">
       <PrintControls />
+      <ReportPrintOptions assets={assets} />
       <ReportSelector
         assets={allAssets}
         selected={params.asset ? String(params.asset) : ""}
@@ -232,7 +235,7 @@ function Report() {
       )}
       {!assets.length && <p>No assets were found for this report.</p>}
       {assets.map((a) => (
-        <article className="report-asset" key={a.id}>
+        <article className="report-asset" data-report-asset={a.id} key={a.id}>
           <header>
             <h2>
               <a href={"/report?asset=" + encodeURIComponent(a.id)}>{a.id}</a>
@@ -263,19 +266,25 @@ function Report() {
               ["Last maintenance", a.last],
               ["Next maintenance due", a.next],
               ["Last recorded by", a.assessor],
-            ].map(([k, v]) => (
-              <div key={k}>
-                <span>{k}</span>
-                <b>{v || "Not recorded"}</b>
-              </div>
-            ))}
+            ]
+              .filter(
+                ([k]) =>
+                  !isVehicleAsset(a) ||
+                  ![...vehicleHiddenLabels, "Advertiser contact"].includes(k),
+              )
+              .map(([k, v]) => (
+                <div key={k}>
+                  <span>{k}</span>
+                  <b>{v || "Not recorded"}</b>
+                </div>
+              ))}
           </div>
           <section className="report-comments">
             <h3>General comments</h3>
             <p>{a.comments || "No comments recorded."}</p>
           </section>
           <section>
-            <h3>Site photographs</h3>
+            <h3>Asset photographs</h3>
             {photos.some((p) => p.asset_id === a.id) ? (
               <div className="report-photos">
                 {photos
@@ -284,7 +293,7 @@ function Report() {
                     <figure key={p.id}>
                       <img
                         src={"/api/photos/" + p.id}
-                        alt={"Site photo " + (i + 1) + " for " + a.id}
+                        alt={"Asset photo " + (i + 1) + " for " + a.id}
                       />
                       <figcaption>
                         {a.id} · Photo {i + 1} · {p.name}

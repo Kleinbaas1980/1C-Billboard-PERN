@@ -14,4 +14,4 @@ export const ELEMENTS_BY_COMPANY: Record<string, string[]> = {
 };
 
 export const elementsFor = (company: string) =>
-  ELEMENTS_BY_COMPANY[company] ?? [];
+  company ? [...(ELEMENTS_BY_COMPANY[company] ?? []), "Vehicles"] : [];

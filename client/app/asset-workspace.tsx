@@ -38,6 +38,7 @@ export type Asset = {
   location: string;
   company: string;
   element?: string;
+  assetType?: string;
   serial_number?: string;
   advertiser: string;
   contact: string;
