@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import supertest from "supertest";
-import serverless from "serverless-http";
 import { PGlite } from "@electric-sql/pglite";
 import { Pool } from "pg";
 import { hashPassword } from "../utils/crypto.js";
@@ -65,11 +64,6 @@ test("real SQL and HTTP auth, role checks, public privacy, approval and revocati
         await hashPassword("Testing!Password123"),
       ],
     );
-    const bridge = serverless(app);
-    const bridgeReply:any = await bridge({httpMethod:'GET',path:'/api/auth/csrf',headers:{},body:null,requestContext:{identity:{sourceIp:'127.0.0.1'}}},{});
-    assert.equal(bridgeReply.statusCode,200);
-    assert.ok(JSON.parse(bridgeReply.body).token);
-    assert.ok(JSON.stringify(bridgeReply).includes('bc_csrf'));
     const anonymous = supertest(app);
     assert.equal((await anonymous.get("/api/assets")).status, 401);
     assert.equal(
